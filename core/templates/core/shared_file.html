@@ -1,0 +1,171 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ file.original_name }} — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    .share-container {
+        max-width: 520px;
+        margin: 3rem auto;
+    }
+
+    .share-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2.5rem;
+        text-align: center;
+    }
+
+    .share-file-icon {
+        font-size: 4rem;
+        margin-bottom: 1.5rem;
+        display: block;
+    }
+
+    .share-title {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+        word-break: break-all;
+    }
+
+    .share-meta {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .share-desc {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin: 1rem auto;
+        max-width: 360px;
+        line-height: 1.6;
+        font-style: italic;
+    }
+
+    .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 1.5rem 0;
+    }
+
+    .owner-info {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 1.5rem;
+    }
+
+    .owner-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: white;
+    }
+
+    .owner-label { font-size: 0.85rem; color: var(--text-muted); }
+    .owner-name { font-weight: 600; font-size: 0.9rem; }
+
+    .btn-download-big {
+        width: 100%;
+        justify-content: center;
+        padding: 14px;
+        font-size: 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .secure-note {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .vault-promo {
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.875rem;
+        color: var(--text-muted);
+    }
+
+    .vault-promo a { color: var(--accent); text-decoration: none; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="share-container">
+    <div class="share-card">
+        <span class="share-file-icon">
+            {% with icon=file.get_icon %}
+            {% if icon == 'image' %}🖼
+            {% elif icon == 'pdf' %}📄
+            {% elif icon == 'word' %}📝
+            {% elif icon == 'excel' %}📊
+            {% elif icon == 'archive' %}🗜
+            {% elif icon == 'video' %}🎬
+            {% elif icon == 'audio' %}🎵
+            {% elif icon == 'text' %}📃
+            {% else %}📎{% endif %}
+            {% endwith %}
+        </span>
+
+        <h1 class="share-title">{{ file.original_name }}</h1>
+
+        <div class="share-meta">
+            <span>💾 {{ file.get_file_size_display }}</span>
+            <span>·</span>
+            <span>📅 {{ file.uploaded_at|date:"M d, Y" }}</span>
+            <span>·</span>
+            <span>⬇ {{ file.download_count }} download{{ file.download_count|pluralize }}</span>
+        </div>
+
+        {% if file.description %}
+        <div class="share-desc">{{ file.description }}</div>
+        {% endif %}
+
+        <div class="divider"></div>
+
+        <div class="owner-info">
+            <div class="owner-avatar">{{ file.owner.username|first|upper }}</div>
+            <div>
+                <div class="owner-label">Shared by</div>
+                <div class="owner-name">{{ file.owner.get_full_name|default:file.owner.username }}</div>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-download-big">
+                ⬇ Download File
+            </button>
+        </form>
+
+        <div class="secure-note">
+            🔐 Secured by VaultShare
+        </div>
+
+        <div class="vault-promo">
+            Want to share files securely?<br>
+            <a href="{% url 'register' %}">Create your free vault →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

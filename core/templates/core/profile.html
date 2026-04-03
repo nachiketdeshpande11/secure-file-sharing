@@ -1,0 +1,242 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Profile — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 1.5rem;
+    }
+
+    .profile-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2rem;
+        text-align: center;
+        height: fit-content;
+    }
+
+    .profile-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: 700;
+        color: white;
+        margin: 0 auto 1rem;
+        box-shadow: 0 8px 32px rgba(108,99,255,0.3);
+    }
+
+    .profile-name {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .profile-username {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .profile-email {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+    }
+
+    .profile-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 1.25rem 0;
+    }
+
+    .profile-stat {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        font-size: 0.875rem;
+    }
+
+    .profile-stat-label { color: var(--text-muted); }
+
+    .profile-stat-value {
+        font-family: 'Space Mono', monospace;
+        font-weight: 700;
+        color: var(--accent);
+    }
+
+    .info-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.75rem;
+    }
+
+    .section-heading {
+        font-family: 'Space Mono', monospace;
+        font-size: 0.9rem;
+        margin-bottom: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .info-row {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 0.5rem;
+        padding: 12px 0;
+        border-bottom: 1px solid rgba(42,42,58,0.5);
+        font-size: 0.875rem;
+    }
+
+    .info-row:last-child { border-bottom: none; }
+    .info-row-label { color: var(--text-muted); }
+    .info-row-value { font-weight: 500; }
+
+    .joined-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 12px;
+        background: rgba(108,99,255,0.1);
+        border-radius: 20px;
+        font-size: 0.78rem;
+        color: var(--accent);
+        margin-top: 0.75rem;
+    }
+
+    .security-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 0.5rem;
+    }
+
+    .security-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--surface2);
+        border-radius: 8px;
+        font-size: 0.875rem;
+    }
+
+    .security-item .check { color: var(--accent3); }
+
+    @media (max-width: 768px) {
+        .profile-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">👤 Profile</h1>
+        <p class="page-subtitle">Your account details and vault stats</p>
+    </div>
+</div>
+
+<div class="profile-layout">
+    <!-- LEFT: User card -->
+    <div class="profile-card">
+        <div class="profile-avatar">{{ user.username|first|upper }}</div>
+        <div class="profile-name">{{ user.get_full_name|default:user.username }}</div>
+        <div class="profile-username">@{{ user.username }}</div>
+        <div class="profile-email">{{ user.email }}</div>
+        <div class="joined-badge">🗓 Joined {{ user.date_joined|date:"M Y" }}</div>
+
+        <div class="profile-divider"></div>
+
+        <div class="profile-stat">
+            <span class="profile-stat-label">📁 Total Files</span>
+            <span class="profile-stat-value">{{ total_files }}</span>
+        </div>
+        <div class="profile-stat">
+            <span class="profile-stat-label">💾 Storage Used</span>
+            <span class="profile-stat-value">{{ total_size }}</span>
+        </div>
+        <div class="profile-stat">
+            <span class="profile-stat-label">⬇ Downloads</span>
+            <span class="profile-stat-value">{{ total_downloads }}</span>
+        </div>
+
+        <div class="profile-divider"></div>
+
+        <a href="{% url 'file_list' %}" class="btn btn-outline" style="width:100%; justify-content:center;">📁 My Files</a>
+    </div>
+
+    <!-- RIGHT: Details -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="info-section">
+            <div class="section-heading">📋 Account Information</div>
+            <div class="info-row">
+                <span class="info-row-label">Username</span>
+                <span class="info-row-value">{{ user.username }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row-label">Full Name</span>
+                <span class="info-row-value">{{ user.get_full_name|default:"—" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row-label">Email</span>
+                <span class="info-row-value">{{ user.email|default:"—" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row-label">Last Login</span>
+                <span class="info-row-value">{{ user.last_login|date:"M d, Y H:i"|default:"—" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row-label">Member Since</span>
+                <span class="info-row-value">{{ user.date_joined|date:"M d, Y" }}</span>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <div class="section-heading">🔒 Security Status</div>
+            <div class="security-list">
+                <div class="security-item">
+                    <span class="check">✅</span>
+                    Password authentication enabled
+                </div>
+                <div class="security-item">
+                    <span class="check">✅</span>
+                    CSRF protection active on all forms
+                </div>
+                <div class="security-item">
+                    <span class="check">✅</span>
+                    Files stored with UUID-obfuscated paths
+                </div>
+                <div class="security-item">
+                    <span class="check">✅</span>
+                    Download access logged per file
+                </div>
+                <div class="security-item">
+                    <span class="check">✅</span>
+                    Public links use secure random tokens
+                </div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <div class="section-heading">⚡ Quick Actions</div>
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="{% url 'upload_file' %}" class="btn btn-primary">⬆ Upload File</a>
+                <a href="{% url 'file_list' %}" class="btn btn-outline">📁 Manage Files</a>
+                <a href="{% url 'logout' %}" class="btn btn-ghost">🚪 Sign Out</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

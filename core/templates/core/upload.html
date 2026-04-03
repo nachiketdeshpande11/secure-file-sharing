@@ -1,0 +1,360 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Upload File — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-container {
+        max-width: 640px;
+        margin: 0 auto;
+    }
+
+    .drop-zone {
+        border: 2px dashed var(--border);
+        border-radius: 16px;
+        padding: 3rem 2rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.25s;
+        background: var(--surface);
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+        border-color: var(--accent);
+        background: rgba(108,99,255,0.05);
+        box-shadow: 0 0 0 4px rgba(108,99,255,0.1);
+    }
+
+    .drop-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+    }
+
+    .drop-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+        display: block;
+        transition: transform 0.2s;
+    }
+
+    .drop-zone:hover .drop-icon { transform: translateY(-4px); }
+
+    .drop-title {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .drop-subtitle {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+    }
+
+    .drop-hint {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+    }
+
+    .file-preview {
+        display: none;
+        align-items: center;
+        gap: 12px;
+        background: rgba(108,99,255,0.1);
+        border: 1px solid rgba(108,99,255,0.3);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 1.5rem;
+    }
+
+    .file-preview.visible { display: flex; }
+
+    .preview-icon { font-size: 2rem; }
+    .preview-info { flex: 1; }
+    .preview-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 2px; }
+    .preview-size { font-size: 0.8rem; color: var(--text-muted); }
+    .preview-remove {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 1.1rem;
+        padding: 4px;
+        transition: color 0.15s;
+    }
+    .preview-remove:hover { color: var(--danger); }
+
+    .upload-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.75rem;
+    }
+
+    .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        background: var(--surface2);
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+        cursor: pointer;
+    }
+
+    .checkbox-label {
+        font-size: 0.875rem;
+        cursor: pointer;
+    }
+
+    .checkbox-hint {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .btn-upload {
+        width: 100%;
+        justify-content: center;
+        padding: 12px;
+        font-size: 1rem;
+        border-radius: 10px;
+        margin-top: 0.5rem;
+        transition: all 0.2s;
+    }
+
+    .btn-upload:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
+    .allowed-types {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+    }
+
+    .allowed-types h4 {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin-bottom: 0.75rem;
+    }
+
+    .type-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .type-chip {
+        padding: 3px 10px;
+        background: var(--surface2);
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-family: 'Space Mono', monospace;
+        color: var(--text-muted);
+    }
+
+    .progress-bar {
+        display: none;
+        height: 4px;
+        background: var(--surface2);
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 1rem;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        border-radius: 2px;
+        width: 0%;
+        transition: width 0.3s;
+        animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { background-position: -200px 0; }
+        100% { background-position: 200px 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">⬆ Upload File</h1>
+            <p class="page-subtitle">Add a new file to your secure vault</p>
+        </div>
+        <a href="{% url 'file_list' %}" class="btn btn-outline">← Back to Files</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="uploadForm">
+        {% csrf_token %}
+
+        <div class="drop-zone" id="dropZone">
+            {{ form.file }}
+            <span class="drop-icon">📂</span>
+            <div class="drop-title">Drop your file here</div>
+            <div class="drop-subtitle">or click to browse</div>
+            <div class="drop-hint">Max 50 MB per file</div>
+        </div>
+
+        <div class="file-preview" id="filePreview">
+            <div class="preview-icon" id="previewIcon">📎</div>
+            <div class="preview-info">
+                <div class="preview-name" id="previewName">—</div>
+                <div class="preview-size" id="previewSize">—</div>
+            </div>
+            <button type="button" class="preview-remove" onclick="clearFile()" title="Remove">✕</button>
+        </div>
+
+        <div class="upload-card">
+            <div class="form-group">
+                <label class="form-label">Description (optional)</label>
+                {{ form.description }}
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-row">
+                    {{ form.is_public }}
+                    <div>
+                        <div class="checkbox-label">🌐 Make this file public</div>
+                        <div class="checkbox-hint">Anyone with the share link can download this file.</div>
+                    </div>
+                </label>
+            </div>
+
+            {% if form.file.errors %}
+            <div class="alert alert-error" style="margin-bottom:1rem;">
+                ❌ {{ form.file.errors.0 }}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-upload" id="submitBtn" disabled>
+                ⬆ Upload to Vault
+            </button>
+
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </form>
+
+    <div class="allowed-types">
+        <h4>✅ Allowed file types</h4>
+        <div class="type-chips">
+            <span class="type-chip">.pdf</span>
+            <span class="type-chip">.doc</span>
+            <span class="type-chip">.docx</span>
+            <span class="type-chip">.txt</span>
+            <span class="type-chip">.csv</span>
+            <span class="type-chip">.xlsx</span>
+            <span class="type-chip">.png</span>
+            <span class="type-chip">.jpg</span>
+            <span class="type-chip">.gif</span>
+            <span class="type-chip">.zip</span>
+            <span class="type-chip">.mp4</span>
+            <span class="type-chip">.mp3</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.querySelector('input[type="file"]');
+const filePreview = document.getElementById('filePreview');
+const previewIcon = document.getElementById('previewIcon');
+const previewName = document.getElementById('previewName');
+const previewSize = document.getElementById('previewSize');
+const submitBtn = document.getElementById('submitBtn');
+
+const icons = {
+    'image': '🖼', 'pdf': '📄', 'word': '📝', 'excel': '📊',
+    'archive': '🗜', 'video': '🎬', 'audio': '🎵', 'text': '📃'
+};
+
+function getFileIcon(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp'].includes(ext)) return '🖼';
+    if (ext === 'pdf') return '📄';
+    if (['doc','docx'].includes(ext)) return '📝';
+    if (['xls','xlsx','csv'].includes(ext)) return '📊';
+    if (['zip','rar','tar','gz'].includes(ext)) return '🗜';
+    if (['mp4','avi','mov'].includes(ext)) return '🎬';
+    if (['mp3','wav'].includes(ext)) return '🎵';
+    if (['txt','md'].includes(ext)) return '📃';
+    return '📎';
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    if (bytes < 1024*1024*1024) return (bytes/1024/1024).toFixed(1) + ' MB';
+    return (bytes/1024/1024/1024).toFixed(1) + ' GB';
+}
+
+function showPreview(file) {
+    previewIcon.textContent = getFileIcon(file.name);
+    previewName.textContent = file.name;
+    previewSize.textContent = formatSize(file.size);
+    filePreview.classList.add('visible');
+    submitBtn.disabled = false;
+    dropZone.querySelector('.drop-title').textContent = 'File selected';
+}
+
+function clearFile() {
+    fileInput.value = '';
+    filePreview.classList.remove('visible');
+    submitBtn.disabled = true;
+    dropZone.querySelector('.drop-title').textContent = 'Drop your file here';
+}
+
+fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) showPreview(fileInput.files[0]);
+});
+
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) {
+        fileInput.files = e.dataTransfer.files;
+        showPreview(e.dataTransfer.files[0]);
+    }
+});
+
+document.getElementById('uploadForm').addEventListener('submit', () => {
+    submitBtn.disabled = true;
+    submitBtn.textContent = '⏳ Uploading...';
+    document.getElementById('progressBar').style.display = 'block';
+    let w = 0;
+    const iv = setInterval(() => {
+        w = Math.min(w + Math.random() * 15, 90);
+        document.getElementById('progressFill').style.width = w + '%';
+        if (w >= 90) clearInterval(iv);
+    }, 200);
+});
+</script>
+{% endblock %}

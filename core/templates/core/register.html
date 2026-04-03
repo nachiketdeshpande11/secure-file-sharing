@@ -1,0 +1,170 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Create Account — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { display: flex; flex-direction: column; }
+    main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+
+    .auth-container {
+        width: 100%;
+        max-width: 480px;
+        animation: slideUp 0.4s ease;
+    }
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .auth-icon {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(135deg, var(--accent2), var(--accent));
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin: 0 auto 1rem;
+        box-shadow: 0 8px 32px rgba(255,101,132,0.3);
+    }
+
+    .auth-title {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .auth-subtitle { color: var(--text-muted); font-size: 0.9rem; }
+
+    .auth-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    }
+
+    .name-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .btn-submit {
+        width: 100%;
+        justify-content: center;
+        padding: 12px;
+        font-size: 1rem;
+        border-radius: 10px;
+        margin-top: 0.5rem;
+    }
+
+    .auth-footer {
+        text-align: center;
+        margin-top: 1.5rem;
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+    .auth-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .auth-footer a:hover { text-decoration: underline; }
+
+    .password-hint {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    @media (max-width: 500px) {
+        .name-row { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-header">
+        <div class="auth-icon">🚀</div>
+        <h1 class="auth-title">Create account</h1>
+        <p class="auth-subtitle">Start sharing files securely today</p>
+    </div>
+
+    <div class="auth-card">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="name-row">
+                <div class="form-group">
+                    <label class="form-label">First name</label>
+                    {{ form.first_name }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last name</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Username *</label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                <ul class="error-list">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email address *</label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                <ul class="error-list">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Password *</label>
+                {{ form.password1 }}
+                {% if form.password1.errors %}
+                <ul class="error-list">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% else %}
+                <p class="password-hint">Min 8 characters, not too common.</p>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Confirm password *</label>
+                {{ form.password2 }}
+                {% if form.password2.errors %}
+                <ul class="error-list">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-error" style="margin-bottom:1rem;">
+                ❌ {{ form.non_field_errors.0 }}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                ✨ Create Account
+            </button>
+        </form>
+
+        <div class="auth-footer" style="margin-top:1rem;">
+            Already have an account? <a href="{% url 'login' %}">Sign in</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

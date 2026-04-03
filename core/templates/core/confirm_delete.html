@@ -1,0 +1,107 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Delete File — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    .confirm-container {
+        max-width: 480px;
+        margin: 4rem auto;
+    }
+
+    .confirm-card {
+        background: var(--surface);
+        border: 1px solid rgba(255,71,87,0.3);
+        border-radius: 16px;
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .danger-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .confirm-title {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.25rem;
+        margin-bottom: 0.5rem;
+        color: var(--danger);
+    }
+
+    .confirm-desc {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+        line-height: 1.6;
+    }
+
+    .file-info-box {
+        background: var(--surface2);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .file-icon-lg { font-size: 2rem; }
+
+    .file-detail-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 2px;
+        word-break: break-all;
+    }
+
+    .file-detail-meta { font-size: 0.8rem; color: var(--text-muted); }
+
+    .action-row {
+        display: flex;
+        gap: 0.75rem;
+        justify-content: center;
+    }
+
+    .btn-delete-confirm {
+        background: var(--danger);
+        color: white;
+        padding: 10px 24px;
+        font-size: 0.9rem;
+    }
+
+    .btn-delete-confirm:hover { background: #ff6b6b; transform: translateY(-1px); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="confirm-container">
+    <div class="confirm-card">
+        <div class="danger-icon">⚠️</div>
+        <h2 class="confirm-title">Delete this file?</h2>
+        <p class="confirm-desc">
+            This action is <strong>permanent</strong> and cannot be undone.<br>
+            The file will be removed from your vault and all share links will stop working.
+        </p>
+
+        <div class="file-info-box">
+            <div class="file-icon-lg">📎</div>
+            <div>
+                <div class="file-detail-name">{{ file.original_name }}</div>
+                <div class="file-detail-meta">
+                    {{ file.get_file_size_display }} &middot; Uploaded {{ file.uploaded_at|date:"M d, Y" }} &middot; {{ file.download_count }} download{{ file.download_count|pluralize }}
+                </div>
+            </div>
+        </div>
+
+        <div class="action-row">
+            <a href="{% url 'file_list' %}" class="btn btn-outline">← Cancel</a>
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-delete-confirm">🗑 Yes, Delete</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

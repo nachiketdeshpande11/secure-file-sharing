@@ -1,0 +1,352 @@
+{% extends 'core/base.html' %}
+
+{% block title %}My Files — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        flex: 1;
+        min-width: 200px;
+        position: relative;
+    }
+
+    .search-box input {
+        width: 100%;
+        padding: 9px 14px 9px 40px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 0.875rem;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .search-box input:focus { border-color: var(--accent); }
+    .search-box .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+
+    .filter-tabs {
+        display: flex;
+        gap: 0.25rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 4px;
+    }
+
+    .filter-tab {
+        padding: 5px 12px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        color: var(--text-muted);
+        transition: all 0.15s;
+        white-space: nowrap;
+    }
+
+    .filter-tab:hover { color: var(--text); }
+    .filter-tab.active { background: var(--accent); color: white; }
+
+    .sort-select {
+        padding: 8px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 0.8rem;
+        outline: none;
+        cursor: pointer;
+    }
+
+    /* File Grid */
+    .files-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+    }
+
+    .file-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .file-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+
+    .file-card:hover {
+        border-color: rgba(108,99,255,0.4);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .file-card:hover::before { opacity: 1; }
+
+    .file-card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .file-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+
+    .file-card-info { flex: 1; min-width: 0; }
+
+    .file-card-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .file-card-meta {
+        display: flex;
+        gap: 8px;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+    }
+
+    .file-card-desc {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 36px;
+    }
+
+    .file-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .file-actions {
+        display: flex;
+        gap: 4px;
+    }
+
+    .action-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        cursor: pointer;
+        text-decoration: none;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text-muted);
+        transition: all 0.15s;
+    }
+
+    .action-btn:hover { color: var(--text); border-color: var(--accent); background: rgba(108,99,255,0.1); }
+    .action-btn.danger:hover { color: var(--danger); border-color: var(--danger); background: rgba(255,71,87,0.1); }
+
+    .share-url-box {
+        display: none;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px;
+        margin-top: 8px;
+    }
+
+    .share-url-box.visible { display: block; }
+
+    .share-url-input {
+        width: 100%;
+        background: transparent;
+        border: none;
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-family: 'Space Mono', monospace;
+        outline: none;
+        cursor: pointer;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        grid-column: 1 / -1;
+    }
+
+    .empty-state .empty-icon { font-size: 4rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+    .empty-state p { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+    .results-info {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+    }
+
+    @media (max-width: 600px) {
+        .filter-tabs { overflow-x: auto; }
+        .files-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📁 My Files</h1>
+        <p class="page-subtitle">{{ total_count }} file{{ total_count|pluralize }} in your vault</p>
+    </div>
+    <a href="{% url 'upload_file' %}" class="btn btn-primary">⬆ Upload</a>
+</div>
+
+<form method="get" id="filterForm">
+    <div class="toolbar">
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" name="q" value="{{ query }}" placeholder="Search files..." oninput="this.form.submit()">
+        </div>
+
+        <div class="filter-tabs">
+            <a href="?{% if query %}q={{ query }}&{% endif %}sort={{ sort }}" class="filter-tab {% if not file_type %}active{% endif %}">All</a>
+            <a href="?{% if query %}q={{ query }}&{% endif %}type=image&sort={{ sort }}" class="filter-tab {% if file_type == 'image' %}active{% endif %}">🖼 Images</a>
+            <a href="?{% if query %}q={{ query }}&{% endif %}type=document&sort={{ sort }}" class="filter-tab {% if file_type == 'document' %}active{% endif %}">📄 Docs</a>
+            <a href="?{% if query %}q={{ query }}&{% endif %}type=archive&sort={{ sort }}" class="filter-tab {% if file_type == 'archive' %}active{% endif %}">🗜 Archives</a>
+            <a href="?{% if query %}q={{ query }}&{% endif %}type=video&sort={{ sort }}" class="filter-tab {% if file_type == 'video' %}active{% endif %}">🎬 Video</a>
+        </div>
+
+        <select class="sort-select" name="sort" onchange="this.form.submit()">
+            <option value="-uploaded_at" {% if sort == '-uploaded_at' %}selected{% endif %}>Newest first</option>
+            <option value="uploaded_at" {% if sort == 'uploaded_at' %}selected{% endif %}>Oldest first</option>
+            <option value="original_name" {% if sort == 'original_name' %}selected{% endif %}>Name A–Z</option>
+            <option value="-original_name" {% if sort == '-original_name' %}selected{% endif %}>Name Z–A</option>
+            <option value="-file_size" {% if sort == '-file_size' %}selected{% endif %}>Largest first</option>
+            <option value="-download_count" {% if sort == '-download_count' %}selected{% endif %}>Most downloaded</option>
+        </select>
+
+        {% if query or file_type %}
+        <a href="{% url 'file_list' %}" class="btn btn-ghost btn-sm">✕ Clear</a>
+        {% endif %}
+
+        <input type="hidden" name="type" value="{{ file_type }}">
+    </div>
+</form>
+
+<div class="files-grid">
+    {% for file in files %}
+    <div class="file-card" id="card-{{ file.id }}">
+        <div class="file-card-header">
+            <div class="file-card-icon icon-{{ file.get_icon }}">
+                {% if file.get_icon == 'image' %}🖼
+                {% elif file.get_icon == 'pdf' %}📄
+                {% elif file.get_icon == 'word' %}📝
+                {% elif file.get_icon == 'excel' %}📊
+                {% elif file.get_icon == 'archive' %}🗜
+                {% elif file.get_icon == 'video' %}🎬
+                {% elif file.get_icon == 'audio' %}🎵
+                {% elif file.get_icon == 'text' %}📃
+                {% else %}📎{% endif %}
+            </div>
+            <div class="file-card-info">
+                <div class="file-card-name" title="{{ file.original_name }}">{{ file.original_name }}</div>
+                <div class="file-card-meta">
+                    <span>{{ file.get_file_size_display }}</span>
+                    <span>·</span>
+                    <span>{{ file.uploaded_at|date:"M d, Y" }}</span>
+                </div>
+            </div>
+            {% if file.is_public %}
+            <span class="badge badge-success">Public</span>
+            {% else %}
+            <span class="badge badge-muted">Private</span>
+            {% endif %}
+        </div>
+
+        <div class="file-card-desc">{{ file.description|default:"No description." }}</div>
+
+        <div class="file-card-footer">
+            <span style="font-size:0.75rem; color:var(--text-muted);">⬇ {{ file.download_count }} download{{ file.download_count|pluralize }}</span>
+            <div class="file-actions">
+                <a href="{% url 'download_file' file.id %}" class="action-btn" title="Download">⬇</a>
+                <button class="action-btn" title="Share link" onclick="toggleShare('{{ file.id }}', '{{ request.scheme }}://{{ request.get_host }}{% url 'shared_file' file.share_token %}', {{ file.is_public|yesno:'true,false' }})">🔗</button>
+                <a href="{% url 'toggle_public' file.id %}" class="action-btn" title="{% if file.is_public %}Make private{% else %}Make public{% endif %}">{% if file.is_public %}🔒{% else %}🌐{% endif %}</a>
+                <a href="{% url 'delete_file' file.id %}" class="action-btn danger" title="Delete">🗑</a>
+            </div>
+        </div>
+
+        <div class="share-url-box" id="share-{{ file.id }}">
+            <div style="font-size:0.7rem; color:var(--text-muted); margin-bottom:4px;">📎 Share link ({% if file.is_public %}active{% else %}file must be public{% endif %})</div>
+            <input class="share-url-input" type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'shared_file' file.share_token %}" onclick="this.select(); document.execCommand('copy'); showCopied(this);">
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <div class="empty-icon">{% if query %}🔍{% else %}🗄️{% endif %}</div>
+        <h3>{% if query %}No files match "{{ query }}"{% else %}Your vault is empty{% endif %}</h3>
+        <p>{% if query %}Try a different search term.{% else %}Upload your first file to get started.{% endif %}</p>
+        {% if not query %}
+        <a href="{% url 'upload_file' %}" class="btn btn-primary">⬆ Upload File</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleShare(fileId, url, isPublic) {
+    const box = document.getElementById('share-' + fileId);
+    box.classList.toggle('visible');
+}
+
+function showCopied(input) {
+    const orig = input.value;
+    input.value = '✅ Copied to clipboard!';
+    setTimeout(() => { input.value = orig; }, 1500);
+}
+</script>
+{% endblock %}

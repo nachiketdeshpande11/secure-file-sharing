@@ -1,0 +1,208 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard — VaultShare{% endblock %}
+
+{% block extra_css %}
+<style>
+    .welcome-banner {
+        background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(255,101,132,0.1));
+        border: 1px solid rgba(108,99,255,0.2);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .welcome-text h2 {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .welcome-text p { color: var(--text-muted); font-size: 0.9rem; }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .stat-icon {
+        font-size: 1.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .stat-value {
+        font-family: 'Space Mono', monospace;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .section-title {
+        font-family: 'Space Mono', monospace;
+        font-size: 1rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .recent-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .recent-table th {
+        text-align: left;
+        padding: 10px 12px;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .recent-table td {
+        padding: 12px;
+        border-bottom: 1px solid rgba(42,42,58,0.5);
+        font-size: 0.875rem;
+        vertical-align: middle;
+    }
+
+    .recent-table tr:last-child td { border-bottom: none; }
+    .recent-table tr:hover td { background: rgba(108,99,255,0.03); }
+
+    .file-row-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 500;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-muted);
+    }
+
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text); }
+    .empty-state p { font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+    @media (max-width: 600px) {
+        .welcome-banner { flex-direction: column; }
+        .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="welcome-banner">
+    <div class="welcome-text">
+        <h2>👋 Hey, {{ user.first_name|default:user.username }}!</h2>
+        <p>Here's an overview of your secure vault activity.</p>
+    </div>
+    <a href="{% url 'upload_file' %}" class="btn btn-primary">⬆ Upload File</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">📁</div>
+        <div class="stat-value">{{ total_files }}</div>
+        <div class="stat-label">Total Files</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">💾</div>
+        <div class="stat-value">{{ total_size }}</div>
+        <div class="stat-label">Storage Used</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⬇</div>
+        <div class="stat-value">{{ total_downloads }}</div>
+        <div class="stat-label">Total Downloads</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🆕</div>
+        <div class="stat-value">{{ recent_uploads }}</div>
+        <div class="stat-label">Uploads (7 days)</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="section-title">
+        <span>📋 Recent Files</span>
+        <a href="{% url 'file_list' %}" class="btn btn-ghost btn-sm">View all →</a>
+    </div>
+
+    {% if recent_files %}
+    <table class="recent-table">
+        <thead>
+            <tr>
+                <th>File</th>
+                <th>Size</th>
+                <th>Uploaded</th>
+                <th>Downloads</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file in recent_files %}
+            <tr>
+                <td>
+                    <div class="file-row-name">
+                        <div class="file-icon icon-{{ file.get_icon }}">
+                            {% if file.get_icon == 'image' %}🖼
+                            {% elif file.get_icon == 'pdf' %}📄
+                            {% elif file.get_icon == 'word' %}📝
+                            {% elif file.get_icon == 'excel' %}📊
+                            {% elif file.get_icon == 'archive' %}🗜
+                            {% elif file.get_icon == 'video' %}🎬
+                            {% elif file.get_icon == 'audio' %}🎵
+                            {% elif file.get_icon == 'text' %}📃
+                            {% else %}📎{% endif %}
+                        </div>
+                        <span>{{ file.original_name|truncatechars:40 }}</span>
+                        {% if file.is_public %}<span class="badge badge-success">Public</span>{% endif %}
+                    </div>
+                </td>
+                <td style="color:var(--text-muted)">{{ file.get_file_size_display }}</td>
+                <td style="color:var(--text-muted)">{{ file.uploaded_at|date:"M d, Y" }}</td>
+                <td><span class="badge badge-accent">{{ file.download_count }}</span></td>
+                <td>
+                    <a href="{% url 'download_file' file.id %}" class="btn btn-outline btn-sm">⬇ Download</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🗄️</div>
+        <h3>Your vault is empty</h3>
+        <p>Upload your first file to get started.</p>
+        <a href="{% url 'upload_file' %}" class="btn btn-primary">⬆ Upload File</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
